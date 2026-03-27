@@ -1,0 +1,6 @@
+flask
+networkx
+scikit-learn
+python-louvain
+pandas
+numpy

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Real-Time Graph-Based Fraud Detection System — AI-powered transaction monitoring with graph analysis">
+    <title>FraudGraph AI — Real-Time Fraud Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- ── Header ────────────────────────────────────────────── -->
+    <header id="main-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" stroke="url(#g1)" stroke-width="2.5" fill="none"/>
+                    <circle cx="10" cy="12" r="3" fill="#6366f1"/>
+                    <circle cx="22" cy="12" r="3" fill="#f43f5e"/>
+                    <circle cx="16" cy="22" r="3" fill="#10b981"/>
+                    <line x1="10" y1="12" x2="22" y2="12" stroke="#6366f1" stroke-width="1.5" opacity="0.6"/>
+                    <line x1="22" y1="12" x2="16" y2="22" stroke="#f43f5e" stroke-width="1.5" opacity="0.6"/>
+                    <line x1="16" y1="22" x2="10" y2="12" stroke="#10b981" stroke-width="1.5" opacity="0.6"/>
+                    <defs><linearGradient id="g1" x1="0" y1="0" x2="32" y2="32">
+                        <stop stop-color="#6366f1"/><stop offset="1" stop-color="#f43f5e"/>
+                    </linearGradient></defs>
+                </svg>
+                <h1>FraudGraph<span class="accent">AI</span></h1>
+            </div>
+            <span class="badge">Real-Time Detection</span>
+            <!-- Feature 1: Search Bar -->
+            <div class="search-container" id="search-container">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" id="search-input" placeholder="Search account ID or name..." autocomplete="off">
+                <div class="search-results" id="search-results"></div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-dot" id="status-indicator"></div>
+            <span class="status-text" id="status-text">Initializing...</span>
+            <button class="btn-scan" id="btn-scan" onclick="runScan()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12a9 9 0 11-6.22-8.56"/>
+                    <path d="M21 3v5h-5"/>
+                </svg>
+                Run Scan
+            </button>
+        </div>
+    </header>
+
+    <!-- ── KPI Cards ─────────────────────────────────────────── -->
+    <section class="kpi-grid" id="kpi-section">
+        <div class="kpi-card" id="kpi-transactions">
+            <div class="kpi-icon icon-blue">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/>
+                </svg>
+            </div>
+            <div class="kpi-content">
+                <span class="kpi-value" id="kpi-total-txns">—</span>
+                <span class="kpi-label">Total Transactions</span>
+            </div>
+        </div>
+        <div class="kpi-card" id="kpi-fraud">
+            <div class="kpi-icon icon-red">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+            </div>
+            <div class="kpi-content">
+                <span class="kpi-value" id="kpi-fraud-txns">—</span>
+                <span class="kpi-label">Fraudulent Transactions</span>
+            </div>
+        </div>
+        <div class="kpi-card" id="kpi-accounts">
+            <div class="kpi-icon icon-amber">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 00-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 010 7.75"/>
+                </svg>
+            </div>
+            <div class="kpi-content">
+                <span class="kpi-value" id="kpi-flagged">—</span>
+                <span class="kpi-label">Flagged Accounts</span>
+            </div>
+        </div>
+        <div class="kpi-card" id="kpi-rate">
+            <div class="kpi-icon icon-green">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+            </div>
+            <div class="kpi-content">
+                <span class="kpi-value" id="kpi-fraud-rate">—</span>
+                <span class="kpi-label">Detection Rate</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Interactive Tools Row ────────────────────────────────── -->
+    <section class="tools-row" id="tools-row">
+        <!-- Feature 6: Simulate Transaction -->
+        <div class="tool-card" id="tool-simulate">
+            <h3>💸 Simulate Transaction</h3>
+            <p class="tool-desc">Check if a transaction is likely fraudulent</p>
+            <div class="sim-form">
+                <input type="text" id="sim-sender" placeholder="Sender Account ID">
+                <input type="text" id="sim-receiver" placeholder="Receiver Account ID">
+                <input type="number" id="sim-amount" placeholder="Amount ($)" min="1">
+                <button class="btn-tool" onclick="simulateTransaction()">Analyze Risk</button>
+            </div>
+            <div class="sim-result" id="sim-result" style="display:none;"></div>
+        </div>
+
+        <!-- Feature 2: Upload CSV -->
+        <div class="tool-card" id="tool-upload">
+            <h3>📤 Upload Dataset</h3>
+            <p class="tool-desc">Drop a CSV file to import and re-analyze</p>
+            <div class="upload-zone" id="upload-zone">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <span>Drag & drop CSV or <label for="file-input" class="file-label">browse</label></span>
+                <input type="file" id="file-input" accept=".csv" style="display:none" onchange="handleFileUpload(this)">
+            </div>
+            <div class="upload-status" id="upload-status"></div>
+        </div>
+
+        <!-- Feature 8: Email Alerts -->
+        <div class="tool-card" id="tool-subscribe">
+            <h3>🔔 Alert Notifications</h3>
+            <p class="tool-desc">Get notified when critical fraud is detected</p>
+            <div class="subscribe-form">
+                <input type="email" id="sub-email" placeholder="your@email.com">
+                <select id="sub-severity">
+                    <option value="critical">Critical Only</option>
+                    <option value="high">High & Above</option>
+                    <option value="medium">Medium & Above</option>
+                </select>
+                <button class="btn-tool" onclick="subscribeAlerts()">Subscribe</button>
+            </div>
+            <div class="subscribe-status" id="subscribe-status"></div>
+        </div>
+
+        <!-- Feature 9: Safe Pay Check -->
+        <div class="tool-card" id="tool-check">
+            <h3>🛡️ Safe Pay Check</h3>
+            <p class="tool-desc">Verify a website link or receiver ID</p>
+            <div class="sim-form">
+                <input type="text" id="check-receiver" placeholder="Receiver ID or Website Link">
+                <button class="btn-tool" onclick="checkReceiverSafety()">Verify Safety</button>
+            </div>
+            <div class="sim-result" id="check-result" style="display:none;"></div>
+        </div>
+    </section>
+
+    <!-- ── Main Grid ─────────────────────────────────────────── -->
+    <main class="main-grid">
+        <!-- Graph Visualization -->
+        <section class="panel panel-graph" id="panel-graph">
+            <div class="panel-header">
+                <h2>Transaction Network Graph</h2>
+                <div class="legend">
+                    <span class="legend-item"><span class="dot dot-safe"></span> Safe</span>
+                    <span class="legend-item"><span class="dot dot-suspicious"></span> Suspicious</span>
+                    <span class="legend-item"><span class="dot dot-fraud"></span> Fraudulent</span>
+                    <span class="legend-item graph-hint">💡 Click a node to investigate</span>
+                </div>
+            </div>
+            <div class="graph-container" id="graph-container">
+                <svg id="graph-svg"></svg>
+            </div>
+            <div class="graph-tooltip" id="graph-tooltip"></div>
+        </section>
+
+        <!-- Model Metrics + Feature 4: Threshold Slider -->
+        <section class="panel panel-metrics" id="panel-metrics">
+            <div class="panel-header">
+                <h2>Model Performance</h2>
+            </div>
+            <!-- Feature 4: Risk Threshold Slider -->
+            <div class="threshold-section">
+                <div class="threshold-header">
+                    <span class="threshold-title">⚖️ Risk Sensitivity</span>
+                    <span class="threshold-value" id="threshold-value">55</span>
+                </div>
+                <input type="range" id="threshold-slider" min="10" max="90" value="55" class="threshold-slider" oninput="updateThreshold(this.value)">
+                <div class="threshold-labels">
+                    <span>Lenient</span>
+                    <span>Strict</span>
+                </div>
+            </div>
+            <div class="metrics-grid">
+                <div class="metric-card metric-accuracy">
+                    <canvas id="chart-accuracy"></canvas>
+                    <div class="metric-value-overlay">
+                        <span class="metric-big" id="metric-accuracy">—</span>
+                        <span class="metric-label">Accuracy</span>
+                    </div>
+                </div>
+                <div class="metric-card metric-precision">
+                    <canvas id="chart-precision"></canvas>
+                    <div class="metric-value-overlay">
+                        <span class="metric-big" id="metric-precision">—</span>
+                        <span class="metric-label">Precision</span>
+                    </div>
+                </div>
+                <div class="metric-card metric-recall">
+                    <canvas id="chart-recall"></canvas>
+                    <div class="metric-value-overlay">
+                        <span class="metric-big" id="metric-recall">—</span>
+                        <span class="metric-label">Recall</span>
+                    </div>
+                </div>
+                <div class="metric-card metric-f1">
+                    <canvas id="chart-f1"></canvas>
+                    <div class="metric-value-overlay">
+                        <span class="metric-big" id="metric-f1">—</span>
+                        <span class="metric-label">F1 Score</span>
+                    </div>
+                </div>
+            </div>
+            <div class="confusion-section">
+                <h3>Confusion Matrix</h3>
+                <div class="confusion-matrix" id="confusion-matrix">
+                    <div class="cm-header"></div>
+                    <div class="cm-header">Pred Clean</div>
+                    <div class="cm-header">Pred Fraud</div>
+                    <div class="cm-label">Actual Clean</div>
+                    <div class="cm-cell cm-tn" id="cm-tn">—</div>
+                    <div class="cm-cell cm-fp" id="cm-fp">—</div>
+                    <div class="cm-label">Actual Fraud</div>
+                    <div class="cm-cell cm-fn" id="cm-fn">—</div>
+                    <div class="cm-cell cm-tp" id="cm-tp">—</div>
+                </div>
+            </div>
+            <div class="risk-chart-section">
+                <h3>Risk Score Distribution</h3>
+                <canvas id="chart-risk-dist"></canvas>
+            </div>
+        </section>
+
+        <!-- Alerts Feed -->
+        <section class="panel panel-alerts" id="panel-alerts">
+            <div class="panel-header">
+                <h2>Live Alerts</h2>
+                <span class="alert-count" id="alert-count">0</span>
+            </div>
+            <div class="alerts-list" id="alerts-list">
+                <div class="loading-placeholder">Loading alerts...</div>
+            </div>
+        </section>
+
+        <!-- Transaction Table with Feature 3 (Flag button) + Feature 7 (Date Filter) -->
+        <section class="panel panel-transactions" id="panel-transactions">
+            <div class="panel-header">
+                <h2>Recent Transactions</h2>
+                <div class="txn-controls">
+                    <!-- Feature 7: Date Range Filter -->
+                    <div class="date-filter">
+                        <input type="date" id="date-start" title="Start date">
+                        <span class="date-sep">→</span>
+                        <input type="date" id="date-end" title="End date">
+                        <button class="btn-date-filter" onclick="applyDateFilter()">Filter</button>
+                        <button class="btn-date-clear" onclick="clearDateFilter()">✕</button>
+                    </div>
+                    <div class="filter-bar">
+                        <button class="filter-btn active" data-filter="all" onclick="filterTxns('all')">All</button>
+                        <button class="filter-btn" data-filter="fraud" onclick="filterTxns('fraud')">Fraud</button>
+                        <button class="filter-btn" data-filter="clean" onclick="filterTxns('clean')">Clean</button>
+                    </div>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="txn-table">
+                    <thead>
+                        <tr>
+                            <th>Txn ID</th>
+                            <th>Sender</th>
+                            <th>Receiver</th>
+                            <th>Amount</th>
+                            <th>Time</th>
+                            <th>Risk</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="txn-tbody">
+                        <tr><td colspan="8" class="loading-placeholder">Loading transactions...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Pattern Detection -->
+        <section class="panel panel-patterns" id="panel-patterns">
+            <div class="panel-header">
+                <h2>Detected Patterns</h2>
+            </div>
+            <div class="patterns-grid" id="patterns-grid">
+                <div class="pattern-card">
+                    <div class="pattern-icon">🔄</div>
+                    <span class="pattern-value" id="pattern-cycles">—</span>
+                    <span class="pattern-label">Circular Flows</span>
+                </div>
+                <div class="pattern-card">
+                    <div class="pattern-icon">🕸️</div>
+                    <span class="pattern-value" id="pattern-fanout">—</span>
+                    <span class="pattern-label">Fan-out Patterns</span>
+                </div>
+                <div class="pattern-card">
+                    <div class="pattern-icon">📊</div>
+                    <span class="pattern-value" id="pattern-nodes">—</span>
+                    <span class="pattern-label">Graph Nodes</span>
+                </div>
+                <div class="pattern-card">
+                    <div class="pattern-icon">🔗</div>
+                    <span class="pattern-value" id="pattern-edges">—</span>
+                    <span class="pattern-label">Graph Edges</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ── Account Detail Modal (Feature 5: Click-to-investigate) ──── -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+        <div class="modal-content" id="modal-content" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <div id="modal-body">Loading...</div>
+        </div>
+    </div>
+
+    <!-- ── XAI Chatbot Widget (Feature 11) ────────────────────── -->
+    <div id="xai-chatbot-container">
+        <button id="xai-chat-toggle" aria-label="Open AI Assistant">
+            <span class="chat-icon">✨</span>
+            <span class="chat-tooltip">Ask AI</span>
+        </button>
+        <div id="xai-chat-window" class="hidden">
+            <div class="chat-header">
+                <div>
+                    <h3 style="margin:0; font-size:1rem; color:var(--text-primary)">AntiFraud AI</h3>
+                    <span style="font-size:0.75rem; color:var(--text-secondary)">Explainable Investigation Bot</span>
+                </div>
+                <button id="xai-chat-close">✕</button>
+            </div>
+            <div class="chat-messages" id="xai-chat-messages">
+                <div class="chat-message bot">
+                    Hello! I'm the Explainable AI assistant. Need more info? Ask me about any Account ID (e.g., C1234) or Website link and I'll explain its risk profile.
+                </div>
+            </div>
+            <form id="xai-chat-form" class="chat-input-area">
+                <input type="text" id="xai-chat-input" placeholder="Enter ID or URL..." autocomplete="off" required>
+                <button type="submit" id="xai-chat-send">➤</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── Footer ────────────────────────────────────────────── -->
+    <footer id="main-footer">
+        <p>FraudGraph AI — Real-Time Graph-Based Fraud Detection System &copy; 2026</p>
+        <p class="footer-tech">Built with Python · Flask · NetworkX · Scikit-Learn · D3.js</p>
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

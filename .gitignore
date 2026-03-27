@@ -1,0 +1,25 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Project specifics
+fraud_detection.db
+datasets_cache.pkl
+__pycache__/
+*.pyc
+
+# Heavy Datasets (Do not push to Github, too large)
+paymentfraud/
+webphis/
+legit/
+transactions.csv
+logs/
+
+# IDE
+.vscode/
+.idea/
