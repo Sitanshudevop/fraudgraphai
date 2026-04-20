@@ -9,7 +9,7 @@ venv.bak/
 
 # Project specifics
 fraud_detection.db
-datasets_cache.pkl
+# datasets_cache.pkl
 __pycache__/
 *.pyc
 
