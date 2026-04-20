@@ -528,9 +528,47 @@ def api_check_receiver():
         })
 
 
+
+# ── Feature 12: Report Fraud ───────────────────────────────────────────────
+
+@app.route("/api/report-fraud", methods=["POST"])
+def api_report_fraud():
+    """Allows users to manually flag a URL or Account ID as fraudulent."""
+    data = request.get_json()
+    entity = data.get("entity", "").strip()
+
+    if not entity:
+        return jsonify({"success": False, "error": "Entity cannot be empty."})
+
+    is_url = False
+    if "://" in entity or entity.startswith("www.") or ("." in entity and " " not in entity):
+        is_url = True
+        from urllib.parse import urlparse
+        original_entity = entity
+        if not entity.startswith("http"):
+            entity = "https://" + entity
+        parsed = urlparse(entity)
+        entity = parsed.netloc or entity
+
+    try:
+        import os
+        if is_url:
+            EXTERNAL_DATASETS.setdefault('phishing_urls', set()).add(entity)
+            with open("archive/Data/user_reported_fraud.txt", "a", encoding="utf-8") as f:
+                f.write(f"URL,{entity}\n")
+            return jsonify({"success": True, "data": {"message": f"URL {entity} added to threat intelligence."}})
+        else:
+            EXTERNAL_DATASETS.setdefault('fraud_accounts', set()).add(entity)
+            with open("archive/Data/user_reported_fraud.txt", "a", encoding="utf-8") as f:
+                f.write(f"ACCOUNT,{entity}\n")
+            return jsonify({"success": True, "data": {"message": f"Account {entity} flagged as malicious."}})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+
 # ── Main ────────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     initialize()
-    app.run(debug=False, host="127.0.0.1", port=5000)
+    app.run(debug=False, host="0.0.0.0", port=5000)
 

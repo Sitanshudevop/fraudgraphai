@@ -70,6 +70,22 @@ def load_datasets():
     phishing_urls.difference_update(shared_domains)
     print(f"Removed {len(shared_domains)} shared/legitimate domains from the phishing list.")
 
+    try:
+        fraud_file = "archive/Data/user_reported_fraud.txt"
+        if os.path.exists(fraud_file):
+            with open(fraud_file, "r", encoding="utf-8") as f:
+                for line in f:
+                    parts = line.strip().split(",")
+                    if len(parts) == 2:
+                        ftype, entity = parts[0], parts[1]
+                        if ftype == "URL":
+                            phishing_urls.add(entity)
+                        elif ftype == "ACCOUNT":
+                            fraud_accounts.add(entity)
+            print("Loaded user reported fraud data.")
+    except Exception as e:
+        print("Error loading user reported fraud:", e)
+
     # Prepare data structure
     cache_data = {
         'phishing_urls': phishing_urls,

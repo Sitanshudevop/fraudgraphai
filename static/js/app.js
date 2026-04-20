@@ -969,3 +969,39 @@ if (chatForm) {
         }
     });
 }
+
+// ══════════════════════════════════════════════════════════════
+// FEATURE 12: Report Fraud
+// ══════════════════════════════════════════════════════════════
+async function reportFraud() {
+    const inputField = document.getElementById("report-entity");
+    const resultDiv = document.getElementById("report-result");
+    const val = inputField.value.trim();
+
+    if (!val) {
+        resultDiv.style.display = "block";
+        resultDiv.innerHTML = '<span class="status-badge status-warning">⚠ Please provide an ID or URL</span>';
+        return;
+    }
+
+    resultDiv.style.display = "block";
+    resultDiv.innerHTML = '<span class="status-badge status-clean">⏳ Saving to Database...</span>';
+
+    try {
+        const res = await fetch("/api/report-fraud", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ entity: val })
+        });
+        const json = await res.json();
+        
+        if (json.success) {
+            resultDiv.innerHTML = `<span class="status-badge status-fraud">🚨 ${json.data.message}</span>`;
+            inputField.value = "";
+        } else {
+            resultDiv.innerHTML = `<span class="status-badge status-warning">⚠ Error: ${json.error}</span>`;
+        }
+    } catch(err) {
+        resultDiv.innerHTML = '<span class="status-badge status-fraud">💥 Network Error</span>';
+    }
+}
