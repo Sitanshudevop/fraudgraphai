@@ -568,7 +568,12 @@ def api_report_fraud():
 
 # ── Main ────────────────────────────────────────────────────────────────────
 
+if not os.path.exists("fraud_detection.db"):
+    try:
+        initialize()
+    except Exception as e:
+        print("Initial database setup failed:", e)
+
 if __name__ == "__main__":
-    initialize()
     app.run(debug=False, host="0.0.0.0", port=5000)
 
