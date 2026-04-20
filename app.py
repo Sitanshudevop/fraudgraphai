@@ -566,13 +566,30 @@ def api_report_fraud():
         return jsonify({"success": False, "error": str(e)})
 
 
-# ── Main ────────────────────────────────────────────────────────────────────
+import time
 
-if not os.path.exists("fraud_detection.db"):
-    try:
-        initialize()
-    except Exception as e:
-        print("Initial database setup failed:", e)
+def startup_routine():
+    # If DB doesn't exist, one worker creates it, others wait. Then all load the graph.
+    if not os.path.exists("fraud_detection.db"):
+        try:
+            # Atomic lock file creation to prevent race conditions
+            os.close(os.open("db.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            initialize()  # Creates DB and loads graph
+        except FileExistsError:
+            print("Database is being initialized by another worker. Waiting...")
+            while not os.path.exists("fraud_detection.db") or os.path.getsize("fraud_detection.db") < 5000:
+                time.sleep(1)
+            print("Database ready. Loading graph into memory...")
+            detector.scan_realtime()
+        except Exception as e:
+            print("Startup error:", e)
+    else:
+        # DB exists, just load graph into the current worker's memory
+        if not detector._is_trained:
+            print("Loading existing database into memory...")
+            detector.scan_realtime()
+
+startup_routine()
 
 if __name__ == "__main__":
     app.run(debug=False, host="0.0.0.0", port=5000)
